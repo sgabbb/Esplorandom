@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esplorandom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --paper:#F5F2EB; --ink:#1F2A33; --muted:#5A6470; --rule:#D6D0C3; --sym:#26282B;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink)}
+  body{font-family:'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 64px}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-weight:600;font-size:clamp(38px,7vw,56px);line-height:1;margin:0 0 14px}
+  .intro{font-size:20px;line-height:1.45;color:var(--muted);margin:0 0 28px;max-width:34em;font-style:italic}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 32px}
+  .btn{font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+       border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:14px 20px;border-radius:4px;cursor:pointer;min-height:48px}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn:focus-visible,.sym:focus-visible{outline:3px solid #C26A2E;outline-offset:2px}
+  .poem{border-top:1px solid var(--rule)}
+  .stanza{padding:6px 0;border-bottom:1px solid var(--rule)}
+  .row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0}
+  .num{font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--muted);text-align:center}
+  .verse{font-size:clamp(19px,3.6vw,24px);line-height:1.3;margin:0}
+  .verse.fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:.15}to{opacity:1}}
+  .pick{display:flex;gap:6px}
+  .sym{width:44px;height:44px;padding:0;border:0;border-radius:6px;background:transparent;cursor:pointer;opacity:.22;transition:opacity .2s}
+  .sym svg{display:block;width:100%;height:100%}
+  .sym[aria-pressed="true"]{opacity:1}
+  .sym:hover{opacity:.6}
+  .sym[aria-pressed="true"]:hover{opacity:1}
+  .count{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 0}
+  footer{margin-top:48px;font-size:17px;font-style:italic;color:var(--muted);line-height:1.5}
+  @media (max-width:520px){
+    .row{grid-template-columns:22px minmax(0,1fr);gap:8px 10px}
+    .num{align-self:start;padding-top:5px}
+    .pick{grid-column:2;justify-content:flex-start}
+    .sym{width:40px;height:40px}
+  }
+  @media (prefers-reduced-motion:reduce){.verse.fade{animation:none}.sym{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Esplorandom</h1>
+  <p class="intro">Nove versi, tre versioni ciascuno: 19.683 poesie possibili. Scegli un simbolo per ogni verso, oppure lascia fare al caso.</p>
+
+  <div class="actions">
+    <button class="btn" id="caso" type="button">Affidati al caso</button>
+  </div>
+
+  <div class="poem" id="poem" aria-live="polite"></div>
+  <p class="count" id="count"></p>
+
+  <footer>«Il desiderio di comunicare in modo efficace con una persona richiede il più grande dei sacrifici: comprendere che tale individuo esiste indipendentemente da te.»</footer>
+</main>
+
+<script>
+  // versi[n][s]: verso n (0–8), simbolo s (0 = spirale, 1 = fulmine, 2 = tre palline)
+  const versi = [
+    ["quattro vite divise, riunite in un momento;",
+     "due uomini sul pack, dal passo ormai più lento;",
+     "in quattro sopra l’isola, con ardore e sentimento;"],
+    ["un’unica missione: osservare ed esplorare;",
+     "del Natale d’infanzia ripresero a sognare;",
+     "il bianco all’orizzonte, sul ghiaccio a scivolare;"],
+    ["respinti verso sud da quel gelo e da quel vento;",
+     "armati di parole, a ognuno il suo strumento;",
+     "ricordi del passato arrivavano a stento;"],
+    ["tra enigmi, chiavi e porte, costretti a ragionare;",
+     "il tempo per trovarsi dovevano cercare;",
+     "si accorsero già tardi di non poter tornare;"],
+    ["nascosti in una buca ad attendere le ore;",
+     "parlavano con gioia, con saggezza e con livore;",
+     "vivevano il presente senza rabbia o dolore;"],
+    ["la vita condivisa insegnava a sperare;",
+     "per mesi e mesi insieme, senza quasi mai parlare;",
+     "per giorni, notti e mesi restarono a giocare;"],
+    ["il silenzio è parola, un canto, un rumore;",
+     "sapevano che insieme perdersi non è errore;",
+     "tornati tutti insieme, ridevan con candore;"],
+    ["per sempre collegati da un sottile fil d’argento;",
+     "la compagnia bastò a vincere il tormento;",
+     "ognuno era per l’altro il vero orientamento;"],
+    ["solo accanto ad un amico si diventa esploratore.",
+     "ciascuno nel vicino rivide il suo colore.",
+     "poi venne primavera, salvezza il suo splendore."]
+  ];
+
+  const nomi = ["spirale", "fulmine", "tre palline"];
+  const spiral = (() => {
+    const p = []; const n = 140, turns = 3, rmax = 15.5;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = t * turns * 2 * Math.PI, r = 1.2 + t * (rmax - 1.2);
+      p.push((24 + r * Math.cos(a)).toFixed(1) + " " + (24 + r * Math.sin(a)).toFixed(1));
+    }
+    return "M" + p.join(" L");
+  })();
+  const glifi = [
+    `<path d="${spiral}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`,
+    `<path d="M27 9 C22 14 17 18 17 20 C17 22 27 21 28 23 C29 26 21 31 19 39" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `<circle cx="24" cy="12.5" r="5.6" fill="#fff"/><circle cx="24" cy="23.5" r="5.6" fill="#fff"/><circle cx="24" cy="34.8" r="6.2" fill="#fff"/>`
+  ];
+  const svg = s => `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="5" fill="#26282B"/>${glifi[s]}</svg>`;
+
+  let scelta = Array.from({length: 9}, () => Math.floor(Math.random() * 3));
+
+  const poem = document.getElementById("poem");
+  for (let st = 0; st < 3; st++) {
+    const stanza = document.createElement("div");
+    stanza.className = "stanza";
+    for (let k = 0; k < 3; k++) {
+      const n = st * 3 + k;
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<div class="num">${n + 1}</div><p class="verse" id="v${n}"></p><div class="pick" role="group" aria-label="Simbolo del verso ${n + 1}"></div>`;
+      const pick = row.querySelector(".pick");
+      for (let s = 0; s < 3; s++) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "sym";
+        b.setAttribute("aria-label", `Verso ${n + 1}: ${nomi[s]}`);
+        b.innerHTML = svg(s);
+        b.addEventListener("click", () => { scelta[n] = s; aggiorna([n]); });
+        pick.appendChild(b);
+      }
+      stanza.appendChild(row);
+    }
+    poem.appendChild(stanza);
+  }
+
+  function aggiorna(cambiati) {
+    for (let n = 0; n < 9; n++) {
+      const v = document.getElementById("v" + n);
+      let t = versi[n][scelta[n]];
+      if (n === 0) t = t.charAt(0).toUpperCase() + t.slice(1);
+      if (v.textContent !== t) {
+        v.textContent = t;
+        if (cambiati.includes(n)) { v.classList.remove("fade"); void v.offsetWidth; v.classList.add("fade"); }
+      }
+      v.parentElement.querySelectorAll(".sym").forEach((b, s) => b.setAttribute("aria-pressed", s === scelta[n] ? "true" : "false"));
+    }
+  }
+
+  document.getElementById("caso").addEventListener("click", () => {
+    scelta = scelta.map(() => Math.floor(Math.random() * 3));
+    aggiorna([0,1,2,3,4,5,6,7,8]);
+  });
+
+  aggiorna([]);
+  document.getElementById("count").textContent = "Una delle 19.683";
+</script>
+</body>
+</html>
